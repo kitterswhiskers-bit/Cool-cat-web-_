@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CatCoin Social Hub - Simulation Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --border-dark: #000000;
+            --bg-light: #f0f2f5;
+            --accent-blue: #00D2FF;
+            --accent-yellow: #FFCC00;
+            --accent-green: #00FF00;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-light);
+            color: #000;
+            padding: 20px;
+        }
+
+        /* --- OVERLAY TERMINAL FOR C.A.T START COMMAND --- */
+        #boot-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #000;
+            color: #00ff00;
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            padding: 20px;
+        }
+
+        .terminal-box {
+            width: 100%;
+            max-width: 600px;
+            background: #050505;
+            border: 3px solid #00ff00;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.2);
+        }
+
+        .terminal-line {
+            margin-bottom: 10px;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+
+        .input-line {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .input-line span {
+            font-weight: bold;
+        }
+
+        #cmd-input {
+            background: transparent;
+            border: none;
+            color: #00ff00;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 16px;
+            width: 100%;
+            outline: none;
+        }
+
+        .blink {
+            animation: blinker 1s linear infinite;
+        }
+        @keyframes blinker {
+            50% { opacity: 0; }
+        }
+
+        /* --- MAIN SIMULATION DASHBOARD SPLIT --- */
+        .sim-container {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .d-none { display: none !important; }
+
+        /* --- LEFT SIDE: SIMULATION CONTROLS --- */
+        .sim-controls {
+            background: #fff;
+            border: 4px solid var(--border-dark);
+            box-shadow: 6px 6px 0px var(--border-dark);
+            border-radius: 16px;
+            padding: 20px;
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+        }
+
+        .sim-controls h2 {
+            font-family: 'Fredoka', sans-serif;
+            margin-bottom: 15px;
+            border-bottom: 3px solid var(--border-dark);
+            padding-bottom: 5px;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        .sim-btn {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: bold;
+            font-size: 16px;
+            border: 3px solid var(--border-dark);
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 3px 3px 0px var(--border-dark);
+            transition: transform 0.1s;
+        }
+
+        .sim-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0px var(--border-dark);
+        }
+
+        .btn-spawn { background: var(--accent-yellow); }
+        .btn-clear { background: #ff4d4d; color: white; }
+
+        .log-box {
+            background: #1e1e1e;
+            color: #00ff00;
+            font-family: 'Courier New', Courier, monospace;
+            padding: 10px;
+            border-radius: 8px;
+            height: 200px;
+            overflow-y: auto;
+            font-size: 12px;
+            border: 2px solid var(--border-dark);
+        }
+
+        /* --- RIGHT SIDE: MOCK APP WIREFRAME --- */
+        .app-wireframe {
+            max-width: 800px;
+            width: 100%;
+            background: #ffffff;
+            border: 5px solid var(--border-dark);
+            box-shadow: 8px 8px 0px var(--border-dark);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        /* Top Bar Nav */
+        .top-bar {
+            background: #fff;
+            border-bottom: 5px solid var(--border-dark);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 25px;
+        }
+
+        .top-bar h2 { font-family: 'Fredoka', sans-serif; }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        /* Active Profile Header Area */
+        .profile-strip {
+            background: #fafafa;
+            border-bottom: 4px solid var(--border-dark);
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .profile-meta { display: flex; align-items: center; gap: 15px; }
+        .profile-avatar {
+            width: 60px; height: 60px; border: 3px solid #000; border-radius: 50%;
+            background: var(--accent-blue); display: flex; align-items: center; justify-content: center; font-size: 28px;
+        }
+        .profile-meta h3 { font-family: 'Fredoka', sans-serif; font-size: 22px; }
+        .profile-meta p { font-size: 14px; color: #505050; font-weight: 600; }
+
+        .coin-counter-large {
+            font-family: 'Fredoka', sans-serif;
+            background: white;
+            border: 3px solid #000;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 18px;
+            font-weight: bold;
+            box-shadow: 3px 3px 0px #000;
+        }
+
+        /* Feed container */
+        .feed-view {
+            padding: 20px;
+            background: #f9f9f9;
+            max-height: 700px;
+            overflow-y: auto;
+        }
+
+        /* Post Card Layout */
+        .post-card {
+            background: #fff;
+            border: 4px solid var(--border-dark);
+            box-shadow: 5px 5px 0px var(--border-dark);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .post-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            font-weight: bold;
+        }
+
+        .post-img-placeholder {
+            width: 100%;
+            height: 250px;
+            border: 3px solid var(--border-dark);
+            border-radius: 8px;
+            background-size: cover;
+            background-position: center;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: flex-end;
+            padding: 10px;
+        }
+
+        .kit-badge {
+            background: rgba(0,0,0,0.75);
+            color: #fff;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .post-caption {
+            font-size: 15px;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+
+        .post-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .action-btn {
+            background: #fff;
+            border: 2px solid var(--border-dark);
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 2px 2px 0px var(--border-dark);
+        }
+
+        .action-btn:active {
+            transform: translate(1px, 1px);
+            box-shadow: 1px 1px 0px var(--border-dark);
+        }
+
+        .action-btn.upvote:hover { background-color: #e6f9ff; }
+        .action-btn.hype:hover { background-color: #fff2e6; }
+        .action-btn.hype i { color: #ff6600; }
+    </style>
+</head>
+<body>
+
+    <div id="boot-overlay">
+        <div class="terminal-box">
+            <div class="terminal-line">=== CATCOIN NET OS v1.0.4 ===</div>
+            <div class="terminal-line">STATUS: Core engine offline. Interactivity system locked.</div>
+            <div class="terminal-line" style="color: #ffcc00;">* Hint: Type the initialization command 'C.A.T' to boot the UI simulator.</div>
+            <div class="input-line">
+                <span>SYSTEM_ROOT_dir></span>
+                <input type="text" id="cmd-input" autofocus autocomplete="off" placeholder="Type here...">
+            </div>
+            <div id="boot-status" class="terminal-line" style="margin-top: 15px; color: #ff4d4d;"></div>
+        </div>
+    </div>
+
+    <div class="sim-container d-none" id="main-sim-dashboard">
+        
+        <aside class="sim-controls">
+            <h2>Simulation Engine</h2>
+            
+            <div class="control-group">
+                <button class="sim-btn btn-spawn" onclick="generateBotPost()">
+                    <i class="fa-solid fa-robot"></i> Force Bot Post
+                </button>
+                <button class="sim-btn btn-spawn" style="background: var(--accent-blue);" onclick="simulateRandomInteraction()">
+                    <i class="fa-solid fa-bolt"></i> Random User Upvote
+                </button>
+                <button class="sim-btn btn-clear" onclick="clearFeed()">
+                    <i class="fa-solid fa-trash"></i> Reset System
+                </button>
+            </div>
+
+            <div class="control-group">
+                <label>System Live Activity Log:</label>
+                <div class="log-box" id="log-box">
+                    [System Status: Online]<br>
+                    [Economy Rules loaded: Upvote=+5, Hype=+10]<br>
+                </div>
+            </div>
+        </aside>
+
+        <main class="app-wireframe">
+            
+            <nav class="top-bar">
+                <h2>CatCoin Social 🐱💰</h2>
+                <div class="nav-right">
+                    <span style="color: #666; font-size: 14px;">Live Global Simulation</span>
+                </div>
+            </nav>
+
+            <section class="profile-strip">
+                <div class="profile-meta">
+                    <div class="profile-avatar" id="creator-avatar">🐱</div>
+                    <div>
+                        <h3 id="creator-name">@CatKing</h3>
+                        <p id="creator-rank">Rank: Kitty Rookie</p>
+                    </div>
+                </div>
+                <div class="coin-counter-large">
+                    🪙 <span id="global-coin-count">1240</span> CC
+                </div>
+            </section>
+
+            <div class="feed-view" id="sim-feed">
+                <div class="post-card" id="seed-post" data-creator="CatKing">
+                    <div class="post-header">
+                        <span>👤 @CatKing</span>
+                        <span style="color: #666; font-size: 13px;">🪙 Active Target</span>
+                    </div>
+                    <div class="post-img-placeholder" style="background-image: url('https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=600');"></div>
+                    <p class="post-caption">When you hear the wet food can opening from three rooms away. 😂 #Meme</p>
+                    <div class="post-actions">
+                        <button class="action-btn upvote" onclick="triggerManualAction(this, 'CatKing', 5)">
+                            👍 <span class="count">120</span>
+                        </button>
+                        <button class="action-btn hype" onclick="triggerManualAction(this, 'CatKing', 10)">
+                            🔥 <span class="count">45</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        // --- TERMINAL COMMAND CONTROLLER ---
+        const cmdInput = document.getElementById('cmd-input');
+        const bootOverlay = document.getElementById('boot-overlay');
+        const mainDashboard = document.getElementById('main-sim-dashboard');
+        const bootStatus = document.getElementById('boot-status');
+
+        cmdInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                const command = cmdInput.value.trim().toUpperCase();
+                
+                if (command === 'C.A.T' || command === 'CAT') {
+                    bootStatus.style.color = '#00ff00';
+                    bootStatus.innerText = "Command accepted! Initializing graphics container...";
+                    
+                    setTimeout(() => {
+                        bootOverlay.classList.add('d-none');
+                        mainDashboard.classList.remove('d-none');
+                        appendLog("System kernel activated via user sequence command.");
+                    }, 1200);
+                } else {
+                    bootStatus.style.color = '#ff4d4d';
+                    bootStatus.innerText = `Error: Unknown command "${command}". Access denied.`;
+                    cmdInput.value = '';
+                }
+            }
+        });
+
+        // Tracked simulation variables
+        let creatorCoins = 1240;
+        const loggedUsers = ['MemePro', 'PawsomeCat', 'KittyFanatic', 'CatLoaf99', 'WhiskerBoss'];
+        const catCaptions = [
+            "Just workspace auditing. Move along human.",
+            "If it fits, I sits. No exceptions.",
+            "Attacking the dynamic light reflections on the wall again.",
+            "Standard routine morning yoga stretching.",
+            "Plotted your demise, but decided to nap instead."
+        ];
+        const images = [
+            "https://images.unsplash.com/photo-1592194996308-7b43878e84a6?w=600",
+            "https://images.unsplash.com/photo-1533738363-b7f9aef128ce?w=600",
+            "https://images.unsplash.com/photo-1573865526739-10659fec78a5?w=600",
+            "https://images.unsplash.com/photo-1519052537078-e6302a4968d4?w=600"
+        ];
+
+        const logContainer = document.getElementById('log-box');
+        const coinDisplay = document.getElementById('global-coin-count');
+        const feedContainer = document.getElementById('sim-feed');
+
+        function appendLog(text) {
+            const timestamp = new Date().toLocaleTimeString();
+            logContainer.innerHTML += `[${timestamp}] ${text}<br>`;
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        // Action when user clicks layout elements directly
+        function triggerManualAction(buttonElement, creatorName, value) {
+            const countSpan = buttonElement.querySelector('.count');
+            let currentCount = parseInt(countSpan.innerText);
+            countSpan.innerText = currentCount + 1;
+
+            if(creatorName === 'CatKing') {
+                creatorCoins += value;
+                coinDisplay.innerText = creatorCoins;
+                updateRank(creatorCoins);
+                appendLog(`You interacted! Given +${value} CatCoins to @CatKing.`);
+            } else {
+                appendLog(`You interacted with @${creatorName}'s post.`);
+            }
+        }
+
+        // Automated generation loops simulation
+        function generateBotPost() {
+            const randomBot = loggedUsers[Math.floor(Math.random() * loggedUsers.length)];
+            const randomCap = catCaptions[Math.floor(Math.random() * catCaptions.length)];
+            const randomImg = images[Math.floor(Math.random() * images.length)];
+            const isKit = Math.random() > 0.5;
+
+            const card = document.createElement('div');
+            card.className = "post-card";
+            card.innerHTML = `
+                <div class="post-header">
+                    <span>👤 @${randomBot}</span>
+                </div>
+                <div class="post-img-placeholder" style="background-image: url('${randomImg}');">
+                    ${isKit ? '<span class="kit-badge">🎬 Kit (0:12)</span>' : ''}
+                </div>
+                <p class="post-caption">${randomCap}</p>
+                <div class="post-actions">
+                    <button class="action-btn upvote" onclick="triggerManualAction(this, '${randomBot}', 5)">👍 <span class="count">0</span></button>
+                    <button class="action-btn hype" onclick="triggerManualAction(this, '${randomBot}', 10)">🔥 <span class="count">0</span></button>
+                </div>
+            `;
+            
+            feedContainer.insertBefore(card, feedContainer.firstChild);
+            appendLog(`Bot system: @${randomBot} published a new ${isKit ? 'Kit video' : 'meme image'}.`);
+        }
+
+        function simulateRandomInteraction() {
+            const cards = document.querySelectorAll('.post-card');
+            if(cards.length === 0) return;
+
+            // Pick a random post card active on screen
+            const randomCard = cards[Math.floor(Math.random() * cards.length)];
+            const isHype = Math.random() > 0.6;
+            const randomUser = loggedUsers[Math.floor(Math.random() * loggedUsers.length)];
+            
+            if(isHype) {
+                const btn = randomCard.querySelector('.hype');
+                const count = btn.querySelector('.count');
+                count.innerText = parseInt(count.innerText) + 1;
+                
+                if(randomCard.id === 'seed-post') {
+                    creatorCoins += 10;
+                    coinDisplay.innerText = creatorCoins;
+                    updateRank(creatorCoins);
+                    appendLog(`Simulated: @${randomUser} Hyped 🔥 @CatKing's post. (+10 Coins)`);
+                }
+            } else {
+                const btn = randomCard.querySelector('.upvote');
+                const count = btn.querySelector('.count');
+                count.innerText = parseInt(count.innerText) + 1;
+
+                if(randomCard.id === 'seed-post') {
+                    creatorCoins += 5;
+                    coinDisplay.innerText = creatorCoins;
+                    updateRank(creatorCoins);
+                    appendLog(`Simulated: @${randomUser} Upvoted 👍 @CatKing's post. (+5 Coins)`);
+                }
+            }
+        }
+
+        function updateRank(coins) {
+            const rankEl = document.getElementById('creator-rank');
+            if(coins >= 1500) rankEl.innerText = "Rank: Ultimate Cosmic Cat";
+            else if(coins >= 1300) rankEl.innerText = "Rank: Meme Lord";
+            else rankEl.innerText = "Rank: Kitty Rookie";
+        }
+
+        function clearFeed() {
+            feedContainer.innerHTML = '';
+            creatorCoins = 0;
+            coinDisplay.innerText = creatorCoins;
+            updateRank(0);
+            appendLog("System cleared. Simulation variables reset to zero.");
+        }
+
+        // Run automated background cycles mimicking regular traffic patterns
+        setInterval(() => {
+            // Only fire if simulation is visible/unlocked
+            if(!mainDashboard.classList.contains('d-none')) {
+                if(Math.random() > 0.75) {
+                    simulateRandomInteraction();
+                }
+            }
+        }, 1500);
+    </script>
+</body>
+</html>
